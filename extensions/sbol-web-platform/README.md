@@ -7,15 +7,23 @@
 /sbol-web-init Создай payments на Webpack с Workflow
 ```
 
+В примерах рабочая папка — `/home/work/projects`. В ней лежит репозиторий `ai-registry`, а рядом с ним появится проект `cards`. Команды подходят для Linux и macOS. Если проекты хранятся в другом месте, подставь свой путь.
+
 По умолчанию GigaCode предложит создать приложение в подпапке текущего каталога. Если имя или сборщик не указаны, агент уточнит их. Перед генерацией он покажет полный путь и дождётся ответа в чате.
 
-> Создать проект `cards` в `Z:\Projects\cards` на Rspack без Workflow?
+> Создать проект `cards` в `/home/work/projects/cards` на Rspack без Workflow?
 
 Можно подтвердить путь, указать другой или отменить создание. Если путь занят или в родительском каталоге есть `sbol-project.config.ts`, агент предложит другое расположение. При ручном запуске `platform.mjs` из терминала вопроса нет, проверка существующих файлов сохраняется.
 
 ## Подключение
 
-Нужны GigaCode, Node.js 20.19+ в ветке 20 или 22.12+ и npm. В каталоге расширения установи CLI одним из способов.
+Нужны GigaCode, Node.js 20.19+ в ветке 20 или 22.12+ и npm. В терминале перейди в каталог расширения и посмотри его полный путь.
+
+```sh
+cd /home/work/projects/ai-registry/extensions/sbol-web-platform && pwd
+```
+
+В этом каталоге установи CLI одним из способов.
 
 | Источник CLI | Команда |
 | --- | --- |
@@ -24,11 +32,13 @@
 
 Архив для локальной проверки в Git не хранится. Для обычного архива без встроенных зависимостей нужен доступ к реестру. В таком случае убери `--offline`.
 
-В интерактивной консоли GigaCode подключи каталог расширения.
+Открой GigaCode в папке, где хочешь создать проект. В консоли GigaCode введи `/extensions link` и подставь полный путь из вывода `pwd`.
 
 ```text
-/extensions link <полный путь к ai-registry/extensions/sbol-web-platform>
+/extensions link /home/work/projects/ai-registry/extensions/sbol-web-platform
 ```
+
+В Windows укажи путь в формате `C:\home\work\projects\ai-registry\extensions\sbol-web-platform`.
 
 Проверь `/mcp` и `/skills`. Должны появиться сервер `sbol-platform` с инструментом `app-init` и скилл `sbol-web-init`. Если сервер с тем же именем уже настроен вручную, оставь одно подключение.
 
@@ -39,9 +49,7 @@
 Успешная генерация создаёт `package.json` и `sbol-project.config.ts` в папке приложения. Платформа также может создать служебный каталог `.sbol/` в рабочей директории. Установка зависимостей приложения и запуск dev-сервера выполняются отдельно.
 
 ```sh
-cd cards
-npm install
-npm start
+cd /home/work/projects/cards && npm install && npm start
 ```
 
 Для этих шагов нужен доступ к корпоративным пакетам приложения, даже если CLI установлен из локального архива.
@@ -62,10 +70,11 @@ npm start
 
 В каталоге расширения выполни `npm test`. Тесты проверяют вызов `app-init` через MCP, создание временных проектов на обоих сборщиках и защиту существующих файлов.
 
-Для ручной проверки выполни из родительского каталога будущего проекта, подставив путь к скрипту.
+Для ручной проверки запусти скрипт из родительской папки будущего проекта. Если `cards` уже существует, выбери другое имя для `--name`.
 
 ```sh
-node "<путь к расширению>/scripts/platform.mjs" app init --name cards --bundler rspack --workflow
+cd /home/work/projects &&
+  node ./ai-registry/extensions/sbol-web-platform/scripts/platform.mjs app init --name cards --bundler rspack --workflow
 ```
 
 [План развития расширения](sbol-web-platform-plan.md) · [Инструкция скилла](skills/sbol-web-init/SKILL.md)
