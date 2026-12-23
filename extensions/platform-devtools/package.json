@@ -1,0 +1,18 @@
+{
+  "name": "platform-devtools",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Диагностика веб-приложений и инструменты WebMCP в GigaCode",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/docs.mjs",
+    "cx:init": "node scripts/create-cx-run.mjs",
+    "cx:pack": "node scripts/pack_report.mjs --build"
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=23"
+  },
+  "dependencies": {
+    "chrome-devtools-mcp": "1.9.0"
+  }
+}

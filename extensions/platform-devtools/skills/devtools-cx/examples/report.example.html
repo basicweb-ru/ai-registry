@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CX-отчёт: оформление кредита наличными на 300 000 ₽ · 550e8400-e29b-41d4-a716-446655440000-2026-08-19_14-30-25</title>
+<style>
+  /* Стиль по мотивам CJXplorer tokens.css / pdf.css */
+  :root{
+    --accent:#2563cc; --accent-subtle:#eaf1fc;
+    --bg-inset:#eceef1; --bg-subtle:#f4f5f7; --bg-surface:#ffffff;
+    --border:#e5e7eb;
+    --c-error:#c0392b; --c-error-bg:#f9e9e7;
+    --c-warn:#b1730c;  --c-warn-bg:#f8efdd;
+    --c-info:#6b727c;
+    --c-success:#1f8a52; --c-success-bg:#e7f4ec;
+    --c-black:#111111;
+    --text-primary:#1a1d21; --text-secondary:#585f68; --text-tertiary:#6b727c;
+    --sans:"Inter","-apple-system","BlinkMacSystemFont","Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg-subtle);font-family:var(--sans);color:var(--text-primary);line-height:1.55}
+  .report{max-width:960px;margin:0 auto;padding:28px 20px 72px}
+  h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}
+  h2{border-bottom:2px solid var(--text-primary);padding-bottom:5px;margin-top:34px;font-size:20px}
+  h3{font-size:16px;margin:14px 0 4px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .meta{color:var(--text-secondary);font-size:13px;margin:4px 0 12px}
+  .cover{background:var(--bg-surface);border:1px solid var(--border);border-radius:14px;padding:26px 24px;box-shadow:0 1px 2px rgba(20,26,36,.05)}
+  .cover-num{font-family:var(--mono);font-size:72px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#b3001b}
+  .cover-word{font-size:15px;font-weight:600;color:var(--text-secondary)}
+  .pdlc{padding:14px 18px;border-radius:10px;font-weight:700;color:#fff}
+  .pdlc-go{background:#238636}.pdlc-fix{background:#bf8700}.pdlc-block{background:#cf222e}.pdlc-stop{background:#111}
+  table{border-collapse:collapse;margin:12px 0;background:var(--bg-surface)}
+  th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+  .finding{border:1px solid var(--border);border-left:6px solid #ccc;background:var(--bg-surface);padding:14px 16px;border-radius:10px;margin:14px 0;box-shadow:0 1px 2px rgba(20,26,36,.04)}
+  .finding-black{border-left-color:var(--c-primary)}.finding-red{border-left-color:var(--c-error)}
+  .finding-yellow{border-left-color:var(--c-warn)}.finding-green{border-left-color:var(--c-info)}
+  .chip{padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .chip-crit{color:var(--c-error);background:var(--c-error-bg)}.chip-mid{color:var(--c-warn);background:var(--c-warn-bg)}
+  .chip-info{color:var(--c-info);background:var(--bg-inset)}.chip-hyp{color:#8250df;background:#efe7fb}
+  code{background:#eff1f3;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:12px}
+  .meta-criterion{color:var(--text-tertiary);font-size:12.5px;margin:6px 0}
+  img.screen{max-width:300px;border:1px solid var(--border);border-radius:8px;margin:8px 10px 4px 0;display:inline-block;vertical-align:top}
+  .ev{color:var(--text-secondary);font-size:12.5px;font-family:var(--mono)}
+  .recs{margin:10px 0 0;padding-left:20px}
+  .methodology{color:var(--text-secondary);font-size:13px;background:var(--bg-surface);border:1px solid var(--border);padding:14px 16px;border-radius:10px}
+  .foot{margin-top:24px;color:var(--text-tertiary);font-size:12px;text-align:center}
+  /* Плейсхолдер экрана: в реальном отчёте src = data:image/png;base64,... реального скриншота */
+</style>
+</head>
+<body>
+<div class="report wrap">
+  <!-- ОБЛОЖКА -->
+  <section class="cover">
+    <h1>CX-отчёт: оформление кредита наличными на 300 000 ₽</h1>
+    <p class="meta">Профиль: banking-credit · Тип: conversion · URL: https://example-bank.ru/loans/cash · 550e8400-e29b-41d4-a716-446655440000-2026-08-19_14-30-25</p>
+    <div class="cover-num">68<span style="font-size:30px;color:#585f68">/100</span></div>
+    <div class="cover-word">рабочий путь, требуется итерация (1 регуляторный блокер)</div>
+  </section>
+
+  <!-- РЕШЕНИЕ ПО ЗАПУСКУ -->
+  <h2>Решение по запуску</h2>
+  <p class="pdlc pdlc-block">🔴 Блокер — релиз невозможен без устранения критичных дефектов.</p>
+  <p class="meta"><b>Блокеры (red):</b> i-002 «ПСК и полная стоимость кредита не раскрыты до подписания» (CO-23).</p>
+
+  <!-- СВОДКА -->
+  <h2>Сводка</h2>
+  <table>
+    <tr><th>Severity</th><th>Кол-во</th></tr>
+    <tr><td>🖤 Стоп-кран</td><td>0</td></tr>
+    <tr><td>🔴 Критично</td><td>1</td></tr>
+    <tr><td>🟡 Средне</td><td>3</td></tr>
+    <tr><td>🟢 Инфо</td><td>1</td></tr>
+    <tr><td>❓ Гипотезы</td><td>2</td></tr>
+  </table>
+
+  <!-- НАХОДКИ -->
+  <h2>Критические находки (red)</h2>
+  <div class="finding finding-red">
+    <h3>i-002. ПСК и полная стоимость кредита не раскрыты до подписания
+      <span class="chip chip-crit">red</span><code>CO-23</code></h3>
+    <p>На экранах выбора суммы и срока показана только ставка «от 12.5%». Полная стоимость кредита (ПСК) раскрывается только в теле договора после согласия. Это нарушает 353-ФЗ и делает невозможным осознанный выбор.</p>
+    <p class="meta-criterion">criterion: cost.total · claim_type: late · screens: 1, 3</p>
+    <div>
+      <img class="screen" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" alt="screen 1">
+      <div class="ev">screen 1: «Ставка от 12.5%»</div>
+    </div>
+    <div>
+      <img class="screen" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" alt="screen 3">
+      <div class="ev">screen 3: «Срок: 36 мес.»</div>
+    </div>
+    <ul class="recs">
+      <li>Показывать ПСК на экране выбора суммы и срока (до перехода к анкете)</li>
+      <li>Показывать итоговую переплату в рублях рядом со ставкой</li>
+      <li>Запретить переход к анкете без отметки «Ознакомлен с ПСК»</li>
+    </ul>
+  </div>
+
+  <h2>Средние находки (yellow)</h2>
+  <div class="finding finding-yellow">
+    <h3>i-001. Сообщение об ошибке ИНН без конкретики <span class="chip chip-mid">yellow</span><code>CL-01</code></h3>
+    <p>Поле «ИНН» показывает абстрактную ошибку «Неверный формат» без указания причины.</p>
+    <p class="meta-criterion">criterion: clarity.errors · claim_type: visible · screens: 3</p>
+    <img class="screen" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" alt="screen 3">
+    <div class="ev">screen 3: «Неверный формат»</div>
+    <ul class="recs"><li>Переписать сообщение с указанием формата и контрольной суммы</li><li>Перенести валидацию на потерю фокуса</li></ul>
+  </div>
+
+  <!-- ГИПОТЕЗЫ -->
+  <h2>Гипотезы</h2>
+  <div class="finding finding-red">
+    <h3>h-001 <span class="chip chip-hyp">hypothesis</span> Не подтверждено: время обработки заявки</h3>
+    <p class="meta-criterion">Причина: нет замера timeline (has_timeline=false). Не влияет на score.</p>
+  </div>
+
+  <!-- ПРОФИЛЬ И МЕТОДОЛОГИЯ -->
+  <h2>Профиль и методология</h2>
+  <p class="methodology">
+    Профиль: banking-credit · Модель: 5 универсальных + 4 условных блока · 4-зонная severity<br>
+    Score weights: {black:3.0, red:1.5, yellow:0.5, green:0.1}; штраф за неполный ledger = min(score, 6.0)<br>
+    PDLC-гейт: references/pdlc-gate.md · Скриншоты: <code>data:image/png;base64,...</code> (встроены)
+  </p>
+  <p class="foot">Сгенерировано gigacode-skill-devtools-cx v1.5.0 · Формат отчёта по мотивам CJXplorer.</p>
+</div>
+</body>
+</html>

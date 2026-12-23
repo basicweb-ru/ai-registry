@@ -1,0 +1,4 @@
+interface:
+  display_name: "Подготовить AI-ready библиотеку"
+  short_description: "Создать AI-инструкции для UI-библиотеки"
+  default_prompt: "Используй $build-ai-ready-library, чтобы создать AI-ready пакет инструкций для этой библиотеки компонентов."

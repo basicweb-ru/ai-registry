@@ -1,0 +1,194 @@
+{
+  "$schema": "https://cjxplorer.com/schemas/cx-report-v1.json",
+  "version": "1.0",
+  "meta": {
+    "url": "https://example-bank.ru/loans/cash",
+    "journey_type": "conversion",
+    "audience": "mass",
+    "product_category": "banking",
+    "profile": "banking-credit",
+    "run_id": "550e8400-e29b-41d4-a716-446655440000-2026-08-19_14-30-25",
+    "scoring_weights": {"black": 3.0, "red": 1.5, "yellow": 0.5, "green": 0.1},
+    "screens_captured": 6,
+    "ledger_complete": true,
+    "has_timeline": false,
+    "started_at": "2026-08-18T10:00:00Z",
+    "finished_at": "2026-08-18T10:08:00Z",
+    "agent": "gigacode-skill-devtools-cx@1.5.0",
+    "truncation_note": null,
+    "pdlc": {
+      "decision": "block",
+      "emoji": "🔴",
+      "rationale": "1 red (CO-23 ПСК не раскрыта до подписания, регуляторика 353-ФЗ) + 4 yellow. Блокер по регуляторике, релиз невозможен без устранения.",
+      "blockers": ["i-002"],
+      "stops": [],
+      "conditions_for_release": [
+        "Раскрыть ПСК и полную стоимость кредита на экране выбора суммы и срока (до подтверждения заявки)",
+        "Перенести валидацию ИНН на потерю фокуса (не показывать ошибку во время ввода)",
+        "Уточнить сообщение об ошибке ИНН: указывать конкретную причину (формат/контрольная сумма)"
+      ]
+    }
+  },
+  "parsed_context": {
+    "document_type": "freeform",
+    "objective": "оформить кредит наличными на 300 000 ₽ на 3 года",
+    "audience": "mass",
+    "expected_steps": ["Выбор суммы", "Заполнение анкеты", "Подтверждение по СМС", "Одобрение"],
+    "focus_areas": ["формы", "ошибки валидации", "СМС-подтверждение", "раскрытие условий"],
+    "constraints": [],
+    "do_not_penalize": ["рекламный блок внизу страницы"],
+    "severity_rules": ["для банка отсутствие раскрытия ПСК — блокер"]
+  },
+  "issues": [
+    {
+      "id": "i-001",
+      "candidate_id": "c-003-1",
+      "criterion": "clarity.errors",
+      "defect_code": "CL-01",
+      "severity": "yellow",
+      "title": "Сообщение об ошибке ИНН без конкретики",
+      "text": "Поле «ИНН» показывает абстрактную ошибку «Неверный формат» без указания, что именно не так: длина, контрольная сумма или символы. Пользователь вынужден угадывать.",
+      "claim_type": "visible",
+      "evidence": [{"screen": 3, "quote": "Неверный формат", "screen_image": "screens/screen_03.png"}],
+      "counterevidence": [],
+      "pre_evidence_verdict": "eligible",
+      "coverage_scope": "local",
+      "included_in_score": true,
+      "recommendations": [
+        "Переписать сообщение: «ИНН должен содержать 10 или 12 цифр. Проверьте, нет ли лишних символов»",
+        "Добавить инлайн-проверку контрольной суммы по правилу ФНС",
+        "Показывать конкретный пример корректного формата под полем (серым)",
+        "Перенести валидацию на потерю фокуса, а не на каждое нажатие клавиши"
+      ],
+      "merged_from": ["i-orig-2", "i-orig-3"]
+    },
+    {
+      "id": "i-002",
+      "candidate_id": "c-005-1",
+      "criterion": "cost.total",
+      "defect_code": "CO-23",
+      "severity": "red",
+      "title": "ПСК и полная стоимость кредита не раскрыты до подписания",
+      "text": "На экранах выбора суммы и срока показана только ставка «от 12.5%». Полная стоимость кредита (ПСК) раскрывается только в теле договора после согласия. Это нарушает 353-ФЗ и делает невозможным осознанный выбор.",
+      "claim_type": "late",
+      "evidence": [
+        {"screen": 1, "quote": "Ставка от 12.5%", "screen_image": "screens/screen_01.png"},
+        {"screen": 3, "quote": "Срок: 36 мес.", "screen_image": "screens/screen_03.png"}
+      ],
+      "counterevidence": [],
+      "pre_evidence_verdict": "eligible",
+      "coverage_scope": "full_path",
+      "included_in_score": true,
+      "recommendations": [
+        "Показывать ПСК на экране выбора суммы и срока (до перехода к анкете)",
+        "Показывать итоговую переплату в рублях рядом со ставкой",
+        "Добавить ссылку на полные условия договора с якорем на раздел «стоимость»",
+        "Запретить переход к анкете без отметки «Ознакомлен с ПСК»"
+      ]
+    },
+    {
+      "id": "i-003",
+      "candidate_id": "c-001-1",
+      "criterion": "clarity.essence",
+      "defect_code": null,
+      "severity": "yellow",
+      "title": "Условия страхования показаны без явной возможности отказа",
+      "text": "На экране оформления блок страхования выглядит обязательным, чекбокс «Без страхования» спрятан мелким текстом под основной формой. Пользователь может не заметить опцию отказа.",
+      "claim_type": "visible",
+      "evidence": [{"screen": 4, "quote": "Страхование жизни включено в сумму", "screen_image": "screens/screen_04.png"}],
+      "counterevidence": [],
+      "pre_evidence_verdict": "eligible",
+      "coverage_scope": "local",
+      "included_in_score": true,
+      "recommendations": [
+        "Сделать чекбокс отказа от страхования равным по размеру с основной формой",
+        "Показывать экономию без страховки явно (например, «Без страхования: 18 000 ₽ экономии»)",
+        "Уточнить текст: «Страхование не обязательно и не влияет на решение по кредиту»"
+      ]
+    },
+    {
+      "id": "i-004",
+      "candidate_id": "c-006-1",
+      "criterion": "efficiency.prefill",
+      "defect_code": "EF-02",
+      "severity": "yellow",
+      "title": "ФИО и телефон не предзаполнены для авторизованного клиента",
+      "text": "Клиент авторизован в банке, его ФИО и телефон есть в профиле. Однако на экране анкеты эти поля пустые — пользователь вводит их вручную, рискуя опечатками.",
+      "claim_type": "prefill",
+      "evidence": [
+        {"screen": 3, "quote": "Фамилия", "screen_image": "screens/screen_03.png"},
+        {"screen": 3, "quote": "Телефон", "screen_image": "screens/screen_03.png"}
+      ],
+      "counterevidence": [],
+      "pre_evidence_verdict": "eligible",
+      "coverage_scope": "local",
+      "included_in_score": true,
+      "recommendations": [
+        "Предзаполнить ФИО и телефон из профиля авторизованного клиента",
+        "Оставить поля редактируемыми (можно исправить, если данные изменились)",
+        "Показывать подсказку «Из вашего профиля» рядом с предзаполненным полем"
+      ]
+    },
+    {
+      "id": "i-005",
+      "candidate_id": "c-006-2",
+      "criterion": "cross_path.status",
+      "defect_code": null,
+      "severity": "green",
+      "title": "Нет явного прогресса по шагам на финальном экране",
+      "text": "На экране «Заявка отправлена» не показано, сколько осталось ждать решения и какие шаги дальше. Косметическое улучшение.",
+      "claim_type": "visible",
+      "evidence": [{"screen": 6, "quote": "Заявка отправлена", "screen_image": "screens/screen_06.png"}],
+      "counterevidence": [],
+      "pre_evidence_verdict": "eligible",
+      "coverage_scope": "local",
+      "included_in_score": true,
+      "recommendations": [
+        "Добавить блок «Что дальше»: «Решение придёт в SMS в течение 2 минут»",
+        "Показать номер заявки для обращения в поддержку",
+        "Добавить ссылку на статус заявки в личном кабинете"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h-001",
+      "candidate_id": "c-005-2",
+      "criterion": "cross_path.status",
+      "severity": "yellow",
+      "title": "Не подтверждено: время обработки заявки может превышать заявленное",
+      "text": "На экране указано «Решение за 2 минуты». Без timeline-замера невозможно подтвердить или опровергнуть это утверждение.",
+      "claim_type": "timing",
+      "evidence": [{"screen": 6, "quote": "Решение за 2 минуты", "screen_image": "screens/screen_06.png"}],
+      "counterevidence": [],
+      "pre_evidence_verdict": "hypothesis",
+      "coverage_scope": "measured_timeline",
+      "included_in_score": false,
+      "drop_reason": "Нет замера timeline (has_timeline=false). Для подтверждения нужен прогон с замером таймингов."
+    },
+    {
+      "id": "h-002",
+      "candidate_id": "c-002-1",
+      "criterion": "accessibility.general",
+      "severity": "yellow",
+      "title": "Гипотеза: мелкий текст условий страхования",
+      "text": "Размер шрифта в условиях страхования визуально меньше основного. Без измерения контраста и размера шрифта (нет инструмента) — hypothesis.",
+      "claim_type": "visible",
+      "evidence": [{"screen": 4, "quote": "Условия страхования", "screen_image": "screens/screen_04.png"}],
+      "counterevidence": [],
+      "pre_evidence_verdict": "hypothesis",
+      "coverage_scope": "local",
+      "included_in_score": false,
+      "drop_reason": "WCAG-метрики (контраст, размер шрифта) требуют инструментального замера. Visual-наблюдение недостаточно для уверенного verdict."
+    }
+  ],
+  "summary": {
+    "black": 0,
+    "red": 1,
+    "yellow": 3,
+    "green": 1,
+    "hypotheses_count": 2,
+    "score": 6.8,
+    "score_interpretation": "Рабочий путь, требуется итерация (1 регуляторный блокер)."
+  }
+}

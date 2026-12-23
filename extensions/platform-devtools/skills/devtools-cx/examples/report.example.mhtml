@@ -1,0 +1,45 @@
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="----=_CX_Part_0"
+
+------=_CX_Part_0
+Content-Location: report.html
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CX-отчёт: оформление кредита наличными на 300 000 ₽ · 550e8400-e29b-41d4-a716-446655440000-2026-08-19_14-30-25</title>
+</head>
+<body>
+<h1>CX-отчёт: оформление кредита наличными на 300 000 ₽</h1>
+<p class="meta">Профиль: banking-credit · Тип: conversion · 550e8400-e29b-41d4-a716-446655440000-2026-08-19_14-30-25</p>
+<h2>Критические находки (red)</h2>
+<div class="finding finding-red">
+  <h3>i-002. ПСК не раскрыта до подписания</h3>
+  <img src="cid:screen_01" alt="screen 1">
+  <img src="cid:screen_03" alt="screen 3">
+</div>
+</body>
+</html>
+
+------=_CX_Part_0
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <screen_01>
+Content-Location: screens/screen_01.png
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=
+
+------=_CX_Part_0
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <screen_03>
+Content-Location: screens/screen_03.png
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=
+
+------=_CX_Part_0--

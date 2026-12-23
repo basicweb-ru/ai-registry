@@ -1,0 +1,17 @@
+{
+  "name": "platform-playwright",
+  "version": "0.2.0",
+  "skills": "skills",
+  "owner": "@dalbolshakov",
+  "mcpServers": {
+    "platform-playwright": {
+      "command": "node",
+      "args": [
+        "${extensionPath}${/}mcp${/}run-playwright.cjs",
+        "--isolated"
+      ],
+      "discoveryTimeoutMs": 30000,
+      "timeout": 120000
+    }
+  }
+}
