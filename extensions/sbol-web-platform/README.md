@@ -15,15 +15,19 @@
 
 Можно подтвердить путь, указать другой или отменить создание. Если путь занят или в родительском каталоге есть `sbol-project.config.ts`, агент предложит другое расположение. При ручном запуске `platform.mjs` из терминала вопроса нет, проверка существующих файлов сохраняется.
 
-## Подключение
+## Установка и подключение в GigaCode
 
-Нужны GigaCode, Node.js 20.19+ в ветке 20 или 22.12+ и npm. В терминале перейди в каталог расширения и посмотри его полный путь.
+Понадобятся GigaCode CLI, Node.js 20.19+ в ветке 20 или 22.12+ и npm.
+
+### 1. Установи зависимости расширения в терминале
+
+Перейди в папку с `gigacode-extension.json`. Сохрани полный путь из вывода `pwd` для следующего шага.
 
 ```sh
 cd /home/work/projects/ai-registry/extensions/sbol-web-platform && pwd
 ```
 
-В этом каталоге установи CLI одним из способов.
+В этом каталоге установи CLI платформы `@sbol/platform` одним из способов.
 
 | Источник CLI | Команда |
 | --- | --- |
@@ -32,15 +36,41 @@ cd /home/work/projects/ai-registry/extensions/sbol-web-platform && pwd
 
 Архив для локальной проверки в Git не хранится. Для обычного архива без встроенных зависимостей нужен доступ к реестру. В таком случае убери `--offline`.
 
-Открой GigaCode в папке, где хочешь создать проект. В консоли GigaCode введи `/extensions link` и подставь полный путь из вывода `pwd`.
+### 2. Подключи локальное расширение
+
+Выбери **один** способ. Команда `link` подключает расширение прямо из каталога в `ai-registry`. Если переместишь этот каталог, обнови путь подключения.
+
+**В чате GigaCode** введи команду с полным путём из шага 1.
 
 ```text
 /extensions link /home/work/projects/ai-registry/extensions/sbol-web-platform
 ```
 
+**В терминале** ту же папку можно подключить так.
+
+```sh
+gigacode extensions link /home/work/projects/ai-registry/extensions/sbol-web-platform
+```
+
 В Windows укажи путь в формате `C:\home\work\projects\ai-registry\extensions\sbol-web-platform`.
 
-Проверь `/mcp` и `/skills`. Должны появиться сервер `sbol-platform` с инструментом `app-init` и скилл `sbol-web-init`. Если сервер с тем же именем уже настроен вручную, оставь одно подключение.
+### 3. Проверь подключение
+
+Если GigaCode уже открыт, выполни в чате `/reload-plugins` или перезапусти GigaCode. Для создания проекта рядом с `ai-registry` запусти новую сессию из родительской папки.
+
+```sh
+cd /home/work/projects && gigacode
+```
+
+Проверь подключение командами из [справки GigaCode CLI](https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/commands).
+
+| Команда в чате | Что должно появиться |
+| --- | --- |
+| `/extensions` | Расширение `sbol-web-platform` |
+| `/mcp` | Сервер `sbol-platform` и инструмент `app-init` |
+| `/skills` | Скилл `sbol-web-init` |
+
+Если сервер с тем же именем уже настроен вручную, оставь одно подключение.
 
 ## Как работает генерация
 
