@@ -1,0 +1,22 @@
+{
+  "name": "sbol-web-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Создание приложений WEB СБОЛ через GigaCode и CLI платформы",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@sbol/platform": "1.0.2"
+  },
+  "files": [
+    "gigacode-extension.json",
+    "scripts/",
+    "skills/",
+    "__tests__/",
+    "sbol-web-platform-plan.md"
+  ]
+}
