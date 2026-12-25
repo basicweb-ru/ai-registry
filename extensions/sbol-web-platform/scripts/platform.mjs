@@ -9,74 +9,97 @@
  *
  * 2. node scripts/platform.mjs app init --name cards --bundler rspack
  *    По инструкции из skills/sbol-web-init/SKILL.md GigaCode запускает этот
- *    файл ещё раз, уже с параметрами проекта. CLI создаёт папку cards,
- *    записывает файлы из шаблона и завершает работу.
+ *    файл ещё раз, уже с параметрами проекта. CLI создаёт подпапку cards.
+ *    Если разработчик уже открыл cards, передаём --here для генерации прямо в ней.
  *
  * Каждый запуск попадает в main(). Этот скрипт отвечает за проверку аргументов,
  * запуск CLI и передачу результата. Шаблоны и сам генератор находятся в платформе.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, lstatSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, lstatSync, readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 // Здесь важны два разных пути. import.meta.url указывает на сам platform.mjs.
 // От него находим CLI, установленный вместе с расширением, в том числе из .tgz.
-// process.cwd() — папка, из которой разработчик запустил команду. Именно там
-// появится проект. Менять рабочую папку на каталог расширения нельзя.
-const cli = fileURLToPath(new URL('../node_modules/@sbol/platform/dist/bin.js', import.meta.url))
+// process.cwd() — папка разработчика. С --here проект появится прямо в ней,
+// без --here CLI добавит одну подпапку с именем проекта.
+const platformRoot = new URL('../node_modules/@sbol/platform/', import.meta.url)
+const cli = fileURLToPath(new URL('dist/bin.js', platformRoot))
+
+/**
+ * После обновления подключённого через link расширения старый node_modules
+ * может остаться на диске. Проверяем версию до запуска любого процесса CLI.
+ * Сборка 1.1.0-local.0 уже понимала --here, но при создании подпапки ещё
+ * переносила в неё конфиг родителя. Проверка одного флага в справке не спасёт
+ * этот файл, а сам запуск старого CLI ради справки может создать .sbol.
+ */
+function checkPlatformVersion() {
+    if (!existsSync(cli)) throw new Error('Выполните npm install в каталоге расширения sbol-web-platform.')
+    const { version } = JSON.parse(readFileSync(new URL('package.json', platformRoot), 'utf8'))
+    if (version.startsWith('1.0.') || version === '1.1.0-local.0') {
+        throw new Error(`Обновите @sbol/platform в каталоге расширения. Версия ${version} может изменить конфиги родителя.`)
+    }
+}
 
 /**
  * Получает только параметры после «app init». Например, для
- * --name @sbol/cards --bundler rspack --workflow функция вернёт имя cards
+ * --name @sbol/cards --bundler rspack --workflow функция вернёт путь к cards
  * и массив аргументов для запуска CLI. До конца проверки файлы не создаются.
  */
-function initArgs(args) {
+function initArgs(options) {
     // parseArgs разбирает флаги по списку ниже. У --name и --bundler есть
-    // строковые значения, а для включения Workflow достаточно самого --workflow.
+    // строковые значения. Для --workflow и --here достаточно самого флага.
     const { values } = parseArgs({
-        args,
+        args: options,
         options: {
             name: { type: 'string' },
             bundler: { type: 'string' },
             workflow: { type: 'boolean' },
+            here: { type: 'boolean' },
         },
     })
 
     // @sbol/ — префикс npm-пакета. Для папки оставляем только имя.
     // Разрешаем один сегмент пути. Так «../cards» и «apps/cards» не смогут
-    // изменить место генерации. Имя временного конфига тоже занять нельзя.
+    // изменить место генерации.
     const name = values.name?.replace(/^@sbol\//, '')
-    if (
-        !name ||
-        !/^[a-z0-9][a-z0-9._-]*$/i.test(name) ||
-        name.endsWith('.') ||
-        name.toLowerCase() === 'sbol-project.config.ts'
-    ) {
+    if (!name || !/^[a-z0-9][a-z0-9._-]*$/i.test(name) || name.endsWith('.')) {
         throw new Error('Укажите --name с именем проекта без пути.')
     }
-    // Имя и сборщик GigaCode уточняет в чате до запуска. В этом режиме
-    // генератор ожидает оба значения и не задаёт вопросов в терминале.
+    // Имя, сборщик и выбор Workflow GigaCode уточняет до запуска. С аргументами
+    // CLI работает без вопросов и трактует пропущенный --workflow как ответ «Нет».
     if (!['rspack', 'webpack'].includes(values.bundler)) {
         throw new Error('Укажите --bundler rspack или --bundler webpack.')
     }
 
-    // Проверяем оба места, куда пишет app init. Сначала CLI создаёт конфиг
-    // в рабочей папке, потом переносит его в cards/sbol-project.config.ts.
-    // lstatSync замечает также ссылки, даже если их цель уже удалена.
-    for (const entry of [name, 'sbol-project.config.ts']) {
-        if (lstatSync(entry, { throwIfNoEntry: false })) {
-            throw new Error(`Уже существует ${join(process.cwd(), entry)}. Выберите другое имя или каталог.`)
-        }
+    // Одинаковые имена при запуске без --here дали бы cards/cards. Останавливаем
+    // ошибочный вызов даже со старой версией CLI. Самостоятельно менять путь,
+    // который разработчик подтвердил в чате, расширение не должно.
+    const cwd = process.cwd()
+    if (values.here && basename(cwd) !== name) {
+        throw new Error(`Для --here откройте папку ${name}. Текущая папка — ${cwd}.`)
     }
-    // Передаём только проверенные параметры. Когда Workflow выключен,
-    // флаг нужно пропустить целиком, иначе CLI воспримет его как включённый.
-    return {
-        name,
-        args: ['app', 'init', '--name', name, '--bundler', values.bundler, ...(values.workflow ? ['--workflow'] : [])],
+    if (!values.here && basename(cwd) === name) {
+        throw new Error(`Папка ${cwd} уже открыта. Для создания проекта прямо в ней используйте --here.`)
     }
+
+    // Конфиги создаются внутри target. В родительской папке может находиться
+    // другое приложение с собственным sbol-project.config.ts. Для новой
+    // подпапки проверяем только её путь, а при --here папку проверяет сам CLI.
+    const target = values.here ? cwd : join(cwd, name)
+    if (!values.here && lstatSync(target, { throwIfNoEntry: false })) {
+        throw new Error(`Уже существует ${target}. Выберите другое имя или каталог.`)
+    }
+
+    // Передаём только выбранные флаги. Если установленный CLI не знает --here,
+    // он завершится с ошибкой. Повтор без него создал бы лишнюю подпапку.
+    const args = ['app', 'init', '--name', name, '--bundler', values.bundler]
+    if (values.workflow) args.push('--workflow')
+    if (values.here) args.push('--here')
+    return { target, args }
 }
 
 function main() {
@@ -91,8 +114,8 @@ function main() {
     if (!mcp && !(group === 'app' && action === 'init')) {
         throw new Error('Поддерживаются mcp run и app init.')
     }
-    const { name, args } = mcp ? { args: ['mcp', 'run'] } : initArgs(options)
-    if (!existsSync(cli)) throw new Error('Выполните npm install в каталоге расширения sbol-web-platform.')
+    const { target, args } = mcp ? { args: ['mcp', 'run'] } : initArgs(options)
+    checkPlatformVersion()
 
     // spawn запускает CLI отдельным процессом через тот же Node.js (process.execPath).
     // Аргументы идут по одному, без выполнения строки из ответа MCP в оболочке.
@@ -107,8 +130,9 @@ function main() {
 
     if (mcp) {
         // В MCP через stdio каждое сообщение JSON-RPC занимает одну строку.
-        // CLI также пишет в stdout логи загрузки модулей (см. MCP-01 в platform/tasks.md).
-        // Пока это так, передаём клиенту только строки с полем jsonrpc = '2.0'.
+        // CLI также пишет в stdout логи загрузки модулей. Если отправить их клиенту,
+        // он попробует разобрать обычный текст как JSON. Поэтому в stdout оставляем
+        // только сообщения с полем jsonrpc = '2.0', а диагностику отправляем в stderr.
         // readline собирает строку целиком, даже если она пришла несколькими частями.
         const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
         lines.on('line', line => {
@@ -136,14 +160,17 @@ function main() {
         process.exitCode = code ?? 1
 
         // Код 0 означает, что CLI сообщил об успехе. Для app init дополнительно
-        // проверяем два обязательных файла. У MCP-сервера такого результата нет.
+        // проверяем файлы приложения и настроек CLI. Сервер при подключении
+        // только читает настройки и может работать без папки .sbol.
         if (!mcp && code === 0) {
-            for (const file of ['package.json', 'sbol-project.config.ts']) {
-                if (!existsSync(join(name, file))) {
-                    process.stderr.write(`Генерация не завершена. Отсутствует ${join(name, file)}\n`)
+            for (const file of ['package.json', 'sbol-project.config.ts', join('.sbol', 'sbol-platform.config.ts')]) {
+                if (!lstatSync(join(target, file), { throwIfNoEntry: false })?.isFile()) {
+                    process.stderr.write(`Генерация не завершена. Отсутствует ${join(target, file)}\n`)
                     process.exitCode = 1
                 }
             }
+            // Конец лога останется виден в чате даже при длинном выводе CLI.
+            if (process.exitCode === 0) process.stdout.write(`Проект создан в ${target}\n`)
         }
     })
 }

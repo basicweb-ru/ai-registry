@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
 import test from 'node:test'
@@ -59,6 +59,33 @@ function init(cwd, name, bundler, ...flags) {
     })
 }
 
+test('a linked extension refuses the old CLI before it can touch the workspace', t => {
+    // Моделируем обновление через link. Скрипт новый, а рядом всё ещё старая
+    // сборка CLI. Копируем точку входа в отдельный каталог, не меняя реальную
+    // установку расширения. Заглушка CLI создаст файл-маркер, если её запустят.
+    const temp = workspace(t)
+    const cwd = join(temp, 'projects')
+    const cli = join(temp, 'node_modules', '@sbol', 'platform')
+    const script = join(temp, 'scripts', 'platform.mjs')
+    mkdirSync(cwd)
+    mkdirSync(dirname(script))
+    copyFileSync(args[0], script)
+    mkdirSync(join(cli, 'dist'), { recursive: true })
+    writeFileSync(join(cli, 'dist', 'bin.js'), "require('node:fs').writeFileSync('launched', 'yes')")
+
+    // Проверяем оба способа запуска до обращения к старому CLI. После теста
+    // workspace удалит временную копию расширения вместе с папкой проекта.
+    for (const version of ['1.0.2', '1.1.0-local.0']) {
+        writeFileSync(join(cli, 'package.json'), JSON.stringify({ version }))
+        for (const command of [['mcp', 'run'], ['app', 'init', '--name', 'cards', '--bundler', 'rspack']]) {
+            const result = spawnSync(process.execPath, [script, ...command], { cwd, encoding: 'utf8' })
+            assert.equal(result.status, 1)
+            assert.ok(result.stderr.includes(version), result.stderr)
+            assert.deepEqual(readdirSync(cwd), [])
+        }
+    }
+})
+
 test('MCP exposes app-init and returns a command without creating the project', t => {
     const cwd = workspace(t)
     // Имитируем сообщения клиента MCP. По id свяжем каждый запрос с ответом.
@@ -75,6 +102,16 @@ test('MCP exposes app-init and returns a command without creating the project', 
         { id: 3, method: 'tools/call', params: {
             name: 'app-init', arguments: { name: 'cards', bundler: 'rspack', workflow: true },
         } },
+        // GigaCode должен видеть флаг текущей папки и получить его в ответе
+        // сервера. Старая версия MCP могла отбросить неизвестный параметр.
+        { id: 4, method: 'tools/call', params: {
+            name: 'app-init', arguments: { name: 'cards', bundler: 'rspack', here: true },
+        } },
+        // Для того же проекта меняем только ответ на вопрос о Workflow.
+        // После «Да» сервер должен сохранить и выбор модуля, и режим --here.
+        { id: 5, method: 'tools/call', params: {
+            name: 'app-init', arguments: { name: 'cards', bundler: 'rspack', workflow: true, here: true },
+        } },
     ]
     // Сервер читает из stdin по одному JSON-сообщению на строку.
     // Передаём всю последовательность за один запуск, сохраняя границы строк.
@@ -89,13 +126,21 @@ test('MCP exposes app-init and returns a command without creating the project', 
 
     // Ответы могут прийти в разном порядке. По id 2 проверяем, что агент
     // увидит app-init в списке, а по id 3 читаем текст, который вернул инструмент.
-    assert.ok(replies.find(reply => reply.id === 2).result.tools.some(tool => tool.name === 'app-init'))
+    const tool = replies.find(reply => reply.id === 2).result.tools.find(tool => tool.name === 'app-init')
+    assert.equal(tool.inputSchema.properties.here.type, 'boolean')
+    assert.equal(tool.inputSchema.properties.workflow.type, 'boolean')
     const command = replies.find(reply => reply.id === 3).result.content[0].text
     assert.match(command, /app init --name cards --bundler rspack --workflow/)
+    assert.doesNotMatch(command, /--here/)
+    const here = replies.find(reply => reply.id === 4).result.content[0].text
+    assert.match(here, /app init --name cards --bundler rspack --here/)
+    assert.doesNotMatch(here, /--workflow/)
+    const hereWithWorkflow = replies.find(reply => reply.id === 5).result.content[0].text
+    assert.match(hereWithWorkflow, /app init --name cards --bundler rspack --workflow --here/)
 
-    // Сам вызов app-init должен только вернуть команду. Если папка уже есть,
-    // следующий шаг агента завершится ошибкой из-за занятого пути.
-    assert.ok(!existsSync(join(cwd, 'cards')))
+    // На старте сервера, при запросе списка инструментов и получении команды
+    // проект ещё не создаётся. Проверяем весь каталог, включая скрытую .sbol.
+    assert.deepEqual(readdirSync(cwd), [])
 })
 
 // Цикл регистрирует два отдельных теста. Проверяем оба сборщика и оба
@@ -120,9 +165,10 @@ for (const [bundler, workflow] of [['rspack', false], ['webpack', true]]) {
         assert.ok(readFileSync(join(cwd, 'cards', 'sbol-project.config.ts'), 'utf8').includes(bundler))
         assert.equal(existsSync(join(cwd, 'cards', 'stub', 'api', 'demo-flow-config')), workflow)
 
-        // CLI сначала пишет конфиг в cwd, затем переносит его в cards.
-        // Оставшийся в cwd конфиг помешал бы создать рядом ещё один проект.
-        assert.ok(!existsSync(join(cwd, 'sbol-project.config.ts')))
+        // В родителе появляется только приложение. Настройки платформы должны
+        // оказаться внутри cards, где ими воспользуется следующий запуск CLI.
+        assert.deepEqual(readdirSync(cwd), ['cards'])
+        assert.ok(existsSync(join(cwd, 'cards', '.sbol', 'sbol-platform.config.ts')))
 
         // Имитируем правку разработчика и повторяем init с полным именем пакета.
         // @sbol/cards и cards указывают на одну папку. Ожидаем отказ с кодом 1
@@ -133,19 +179,93 @@ for (const [bundler, workflow] of [['rspack', false], ['webpack', true]]) {
     })
 }
 
-test('rejects paths, unsupported bundlers and overwriting the parent config', t => {
+test('rejects paths and unsupported bundlers, preserves parent configs during generation', t => {
     const cwd = workspace(t)
     // Через --name можно передать только имя одной папки. Отдельно проверяем,
     // что при корректном имени расширение отклоняет неизвестный сборщик.
     assert.equal(init(cwd, 'nested/cards', 'webpack').status, 1)
     assert.equal(init(cwd, 'cards', 'other').status, 1)
 
-    // Теперь параметры корректны, но в родительской папке уже есть конфиг.
-    // Расширение должно остановиться до первой записи CLI. Проверяем и старое
-    // содержимое конфига, и отсутствие частично созданного проекта.
+    // Родитель сам является приложением. Его настройки не должны попасть в
+    // новый проект или исчезнуть при генерации. В дочернем конфиге ожидаем
+    // выбранный Rspack, в родительском сохраняем Webpack вместе с комментарием.
     const config = join(cwd, 'sbol-project.config.ts')
-    writeFileSync(config, 'keep')
-    assert.equal(init(cwd, 'cards', 'rspack').status, 1)
-    assert.equal(readFileSync(config, 'utf8'), 'keep')
+    const original = "export default { builder: 'webpack' } // keep\n"
+    writeFileSync(config, original)
+    const result = init(cwd, 'cards', 'rspack')
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(readFileSync(config, 'utf8'), original)
+    assert.match(readFileSync(join(cwd, 'cards', 'sbol-project.config.ts'), 'utf8'), /rspack/)
+    assert.ok(!existsSync(join(cwd, '.sbol')))
+})
+
+test('initializes the open project directory without nesting it or changing GigaCode data', t => {
+    // Разработчик открыл папку с данными сессии GigaCode и собственными
+    // настройками CLI. Вычисляемое значение и комментарий должны сохраниться
+    // дословно, даже если при чтении CLI уже подставил значения по умолчанию.
+    const parent = workspace(t)
+    const name = 'test-ai-priklad'
+    const cwd = join(parent, name)
+    mkdirSync(cwd)
+    const serviceDirs = ['.gigacode', '.sbol']
+    for (const dir of serviceDirs) {
+        mkdirSync(join(cwd, dir))
+        writeFileSync(join(cwd, dir, 'session.txt'), dir)
+    }
+    const platformFile = join(cwd, '.sbol', 'sbol-platform.config.ts')
+    const settings = "export default { env: process.env.NODE_ENV || 'local' } // keep\n"
+    writeFileSync(platformFile, settings)
+
+    // Старый вызов из лога не должен молча создать второй одноимённый каталог.
+    const missingFlag = init(cwd, name, 'rspack')
+    assert.equal(missingFlag.status, 1)
+    assert.match(missingFlag.stderr, /--here/)
+    assert.ok(!existsSync(join(cwd, name)))
+
+    const result = init(cwd, name, 'rspack', '--here')
+    assert.equal(result.status, 0, result.stderr)
+    // В исходной ошибке CLI возвращал 0, но оба файла лежали на уровень глубже.
+    // Проверяем именно подтверждённую папку и путь, который увидит агент в конце лога.
+    assert.ok(!existsSync(join(cwd, name)))
+    assert.equal(JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')).name, '@sbol/test-ai-priklad')
+    assert.match(readFileSync(join(cwd, 'sbol-project.config.ts'), 'utf8'), /rspack/)
+    assert.ok(!existsSync(join(cwd, 'stub', 'api', 'demo-flow-config')))
+    assert.ok(result.stdout.trimEnd().endsWith(realpathSync(cwd)))
+
+    // Работаем строго в открытой папке и сохраняем оба служебных каталога.
+    assert.deepEqual(readdirSync(parent), [name])
+    assert.equal(readFileSync(platformFile, 'utf8'), settings)
+    for (const dir of serviceDirs) {
+        assert.equal(readFileSync(join(cwd, dir, 'session.txt'), 'utf8'), dir)
+    }
+})
+
+test('initializes an empty open folder with a scoped name and Workflow', t => {
+    const cwd = join(workspace(t), 'cards')
+    mkdirSync(cwd)
+    // Префикс npm-пакета убирается до сравнения имени с открытой папкой.
+    const result = init(cwd, '@sbol/cards', 'webpack', '--workflow', '--here')
+    assert.equal(result.status, 0, result.stderr)
     assert.ok(!existsSync(join(cwd, 'cards')))
+    assert.ok(existsSync(join(cwd, 'stub', 'api', 'demo-flow-config')))
+    assert.ok(existsSync(join(cwd, '.sbol', 'sbol-platform.config.ts')))
+    assert.match(readFileSync(join(cwd, 'sbol-project.config.ts'), 'utf8'), /webpack/)
+})
+
+test('refuses to initialize over user files or an earlier nested project', t => {
+    const parent = workspace(t)
+    for (const [name, entry] of [['cards', 'README.md'], ['demo', 'demo/package.json'], ['app', '.gigacode']]) {
+        // Обычный файл с именем .gigacode тоже нужно защитить. Разрешены только каталоги.
+        const cwd = join(parent, name)
+        const file = join(cwd, entry)
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, 'keep')
+        const before = readdirSync(cwd)
+        const result = init(cwd, name, 'rspack', '--here')
+        assert.equal(result.status, 1, result.stderr)
+        assert.match(result.stderr, /Папка проекта занята/)
+        assert.equal(readFileSync(file, 'utf8'), 'keep')
+        // Отказ до генерации оставляет неизменным и список скрытых каталогов.
+        assert.deepEqual(readdirSync(cwd), before)
+    }
 })
